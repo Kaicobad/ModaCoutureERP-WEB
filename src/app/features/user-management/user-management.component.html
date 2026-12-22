@@ -1,0 +1,101 @@
+<div class="section-heading">
+  @if (view() === 'users') {
+    <div><h2>Users</h2><p class="muted">Select a user to manage their roles.</p></div>
+  } @else if (view() === 'roles') {
+    <div><h2>Roles</h2><p class="muted">Create and view available roles.</p></div>
+  } @else {
+    <div><h2>User Register</h2><p class="muted">Add a user to the workspace.</p></div>
+  }
+  @if (view() !== 'register') {
+    <button nz-button type="button" [disabled]="busy()" (click)="loadAdminData()">
+      <nz-icon nzType="reload" aria-hidden="true"></nz-icon>
+      Refresh
+    </button>
+  }
+</div>
+@if (view() === 'users') {
+  <div class="grid">
+    <nz-card class="panel">
+      <h3>Users</h3>
+      <label for="userSearch">Search by username or email</label>
+      <input nz-input id="userSearch" type="search" maxlength="256" placeholder="Search users"
+        [(ngModel)]="searchTerm" (ngModelChange)="onSearchChange($event)" [ngModelOptions]="{standalone: true}">
+      @if (users().length === 0) { <p class="muted">No users found.</p> }
+      @for (user of users(); track user.id) {
+        <button nz-button type="button" class="user" [class.selected]="selectedUser()?.id === user.id"
+          (click)="selectUser(user)" [disabled]="busy()">
+          <span class="user-details">
+            <strong><nz-icon nzType="user" aria-hidden="true"></nz-icon>{{ user.fullName || user.userName }}</strong>
+            <span>{{ user.email }}</span>
+            <span class="user-roles">
+              @for (role of user.roles; track role) { <nz-tag>{{ role }}</nz-tag> }
+              @if (user.roles.length === 0) { <span class="muted">No roles assigned</span> }
+            </span>
+          </span>
+        </button>
+      }
+      @if (totalCount() > 0) {
+        <div class="pagination">
+          <span class="muted">Showing {{ firstUserNumber() }}-{{ lastUserNumber() }} of {{ totalCount() }}</span>
+          <div class="pagination-controls">
+            <button nz-button type="button" [disabled]="busy() || pageNumber() <= 1"
+              (click)="changePage(pageNumber() - 1)">
+              <nz-icon nzType="left" aria-hidden="true"></nz-icon>
+              Previous
+            </button>
+            <span>Page {{ pageNumber() }} of {{ totalPages() }}</span>
+            <button nz-button type="button" [disabled]="busy() || pageNumber() >= totalPages()"
+              (click)="changePage(pageNumber() + 1)">
+              Next
+              <nz-icon nzType="right" aria-hidden="true"></nz-icon>
+            </button>
+          </div>
+        </div>
+      }
+    </nz-card>
+    <nz-card class="panel">
+      @if (selectedUser(); as user) {
+        <h3>Roles for {{ user.fullName || user.userName }}</h3>
+        @for (role of roles(); track role.id) {
+          <div class="role-row">
+            <span>{{ role.name }}</span>
+            @if (hasRole(role.name)) {
+              <button nz-button type="button" [disabled]="busy()" (click)="changeRole(role.name, false)">
+                <nz-icon nzType="minus-circle" aria-hidden="true"></nz-icon>
+                Remove
+              </button>
+            } @else {
+              <button nz-button type="button" [disabled]="busy()" (click)="changeRole(role.name, true)">
+                <nz-icon nzType="plus" aria-hidden="true"></nz-icon>
+                Assign
+              </button>
+            }
+          </div>
+        }
+        @if (roles().length === 0) { <p class="muted">No roles to display.</p> }
+      } @else {
+        <h3>User roles</h3>
+        <p class="muted">Select a user to view and manage their roles.</p>
+      }
+    </nz-card>
+  </div>
+} @else if (view() === 'roles') {
+  <nz-card class="panel">
+    <h3>Available roles</h3>
+    <form class="inline-form" (ngSubmit)="createRole()">
+      <label class="sr-only" for="roleName">New role name</label>
+      <input nz-input id="roleName" name="roleName" placeholder="New role name" [(ngModel)]="newRole" required>
+      <button nz-button nzType="primary" type="submit" [disabled]="busy()">
+        <nz-icon nzType="plus" aria-hidden="true"></nz-icon>
+        Create
+      </button>
+    </form>
+    <div class="role-list">
+      @for (role of roles(); track role.id) { <nz-tag>{{ role.name }}</nz-tag> }
+      @if (roles().length === 0) { <p class="muted">No roles to display.</p> }
+    </div>
+  </nz-card>
+}
+<div [hidden]="view() !== 'register'">
+  <app-register-user [active]="view() === 'register'" (registered)="loadAdminData()" />
+</div>

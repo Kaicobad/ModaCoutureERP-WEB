@@ -1,0 +1,23 @@
+<nz-card class="login-card">
+  <p class="eyebrow">WELCOME BACK</p>
+  <h1>Sign in to your workspace</h1>
+  <p class="muted">Use your ModaCouture account to continue.</p>
+  <form nz-form nzLayout="vertical" (ngSubmit)="login()">
+    <nz-form-item>
+      <nz-form-label nzFor="email" nzRequired>Email address</nz-form-label>
+      <nz-form-control>
+        <input nz-input id="email" name="email" type="email" autocomplete="username" [(ngModel)]="email" required>
+      </nz-form-control>
+    </nz-form-item>
+    <nz-form-item>
+      <nz-form-label nzFor="password" nzRequired>Password</nz-form-label>
+      <nz-form-control>
+        <input nz-input id="password" name="password" type="password" autocomplete="current-password" [(ngModel)]="password" required>
+      </nz-form-control>
+    </nz-form-item>
+    <button nz-button nzType="primary" type="submit" [disabled]="busy()">
+      <nz-icon nzType="login" aria-hidden="true"></nz-icon>
+      {{ busy() ? 'Signing in...' : 'Sign in' }}
+    </button>
+  </form>
+</nz-card>

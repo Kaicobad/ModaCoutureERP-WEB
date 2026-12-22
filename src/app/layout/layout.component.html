@@ -1,0 +1,5 @@
+<nz-layout class="shell">
+  <app-header [signedIn]="signedIn()" [displayName]="displayName()" (signOut)="signOut.emit()" />
+  <nz-content><main><ng-content /></main></nz-content>
+  <app-footer />
+</nz-layout>

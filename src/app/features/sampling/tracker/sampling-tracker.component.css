@@ -1,0 +1,8 @@
+:host { display: block; }
+.section-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 22px; }
+.section-heading p { margin: 0; }
+.panel { margin-bottom: 20px; }
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; text-align: left; }
+th, td { padding: 10px; border-bottom: 1px solid #eee; white-space: nowrap; }
+.overdue { color: #a8071a; background: #fff1f0; }

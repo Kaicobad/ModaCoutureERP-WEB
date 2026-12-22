@@ -1,0 +1,15 @@
+<header class="topbar">
+  <div class="brand">
+    <img class="brand-logo" src="/assets/images/logos/monogram-MC-maroon-transparent.png" alt="">
+    <strong>Moda Couture</strong><span class="brand-suffix"> ERP</span>
+  </div>
+  @if (signedIn()) {
+    <div class="account">
+      <span>Welcome, {{ displayName() }}</span>
+      <button nz-button type="button" (click)="signOut.emit()">
+        <nz-icon nzType="logout" aria-hidden="true"></nz-icon>
+        Sign out
+      </button>
+    </div>
+  }
+</header>

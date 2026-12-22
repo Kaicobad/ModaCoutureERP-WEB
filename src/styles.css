@@ -1,1 +1,12 @@
-/* You can add global styles to this file, and also import other style files */
+@import '@angular/cdk/overlay-prebuilt.css';
+@import '../node_modules/ng-zorro-antd/icon/style/index.min.css';
+@import '../node_modules/ng-zorro-antd/notification/style/index.min.css';
+
+* { box-sizing: border-box; }
+body { margin: 0; color: #24232b; background: #f7f6f8; font-family: Arial, sans-serif; }
+h1 { font-size: 30px; margin: 8px 0; }
+h2 { font-size: 22px; margin: 0 0 8px; }
+h3 { margin: 0 0 18px; font-size: 17px; }
+p { line-height: 1.5; }
+.eyebrow { color: #8e6688; font-size: 11px; font-weight: bold; letter-spacing: 1.5px; }
+.muted { color: #77727d; }

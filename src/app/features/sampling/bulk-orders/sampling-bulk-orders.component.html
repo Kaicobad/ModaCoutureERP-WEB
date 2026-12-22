@@ -1,0 +1,69 @@
+<div class="section-heading">
+  <div><h2>Bulk Orders</h2><p class="muted">Create orders for approved samples and update their production status.</p></div>
+  <button nz-button type="button" [disabled]="busy()" (click)="load()">Refresh</button>
+</div>
+
+<nz-card class="panel">
+  <form class="order-form" #orderForm="ngForm" (ngSubmit)="save(orderForm.valid)">
+    <h3>{{ selectedId() === null ? 'Create bulk order' : 'Edit bulk order' }}</h3>
+    @if (selectedId() === null) {
+      <label for="bulkSampleId">Approved sample *</label>
+      <select id="bulkSampleId" name="sampleId" [(ngModel)]="sampleId" required>
+        <option [ngValue]="null">Select an approved sample</option>
+        @for (sample of approvedSamples(); track sampleIdOf(sample)) {
+          <option [ngValue]="sampleIdOf(sample)">{{ sampleLabel(sample) }}</option>
+        }
+      </select>
+    }
+    <p class="muted quote-note">Price quote selection is unavailable because quote APIs are not yet implemented.</p>
+    <label for="unitPrice">Unit price</label>
+    <input nz-input id="unitPrice" name="unitPrice" type="number" [(ngModel)]="unitPrice" min="0" step="0.01">
+    <label for="poNumber">PO number</label>
+    <input nz-input id="poNumber" name="poNumber" [(ngModel)]="poNumber" maxlength="50">
+    <label for="totalQty">Total quantity</label>
+    <input nz-input id="totalQty" name="totalQty" type="number" [(ngModel)]="totalQty" min="1">
+    <label for="deliveryDate">Delivery date</label>
+    <input nz-input id="deliveryDate" name="deliveryDate" type="date" [(ngModel)]="deliveryDate">
+    @if (selectedId() !== null) {
+      <label for="bulkStatus">Status *</label>
+      <select id="bulkStatus" name="status" [(ngModel)]="status" required>
+        <option>PLANNED</option><option>IN_PRODUCTION</option><option>SHIPPED</option><option>CLOSED</option>
+      </select>
+    }
+    <div class="actions">
+      <button nz-button nzType="primary" type="submit" [disabled]="busy() || !orderForm.valid">
+        {{ selectedId() === null ? 'Create order' : 'Save changes' }}
+      </button>
+      <button nz-button type="button" [disabled]="busy()" (click)="startCreate()">Clear</button>
+    </div>
+  </form>
+</nz-card>
+
+<nz-card class="panel">
+  <h3>Bulk order records</h3>
+  @if (orders().length === 0) {
+    <p class="muted">{{ busy() ? 'Loading orders...' : 'No bulk orders found.' }}</p>
+  } @else {
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>ID</th><th>Sample ID</th><th>PO number</th><th>Quantity</th><th>Unit price</th><th>Status</th><th>Delivery date</th><th>Actions</th></tr></thead>
+        <tbody>
+          @for (order of orders(); track displayValue(order, 'id')) {
+            <tr>
+              <td>{{ displayValue(order, 'id') }}</td><td>{{ displayValue(order, 'approvedSampleId') }}</td>
+              <td>{{ displayValue(order, 'poNumber') }}</td><td>{{ displayValue(order, 'totalQty') }}</td>
+              <td>{{ displayValue(order, 'unitPrice') }}</td><td>{{ displayValue(order, 'status') }}</td>
+              <td>{{ displayValue(order, 'deliveryDate') }}</td>
+              <td class="actions">
+                @if (isAdmin()) {
+                  <button nz-button type="button" [disabled]="busy()" (click)="edit(order)">Edit</button>
+                  <button nz-button type="button" [disabled]="busy()" (click)="remove(order)">Delete</button>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</nz-card>

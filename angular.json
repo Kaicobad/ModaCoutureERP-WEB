@@ -2,7 +2,8 @@
   "$schema": "./node_modules/@angular/cli/lib/config/schema.json",
   "version": 1,
   "cli": {
-    "packageManager": "npm"
+    "packageManager": "npm",
+    "analytics": "09455596-f8c4-45b1-800d-3e5907d94355"
   },
   "newProjectRoot": "projects",
   "projects": {
@@ -25,6 +26,15 @@
               }
             ],
             "styles": [
+              "node_modules/ng-zorro-antd/style/index.min.css",
+              "node_modules/ng-zorro-antd/button/style/index.min.css",
+              "node_modules/ng-zorro-antd/input/style/index.min.css",
+              "node_modules/ng-zorro-antd/form/style/index.min.css",
+              "node_modules/ng-zorro-antd/card/style/index.min.css",
+              "node_modules/ng-zorro-antd/alert/style/index.min.css",
+              "node_modules/ng-zorro-antd/tag/style/index.min.css",
+              "node_modules/ng-zorro-antd/layout/style/index.min.css",
+              "node_modules/ng-zorro-antd/menu/style/index.min.css",
               "src/styles.css"
             ]
           },

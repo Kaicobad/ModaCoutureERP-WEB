@@ -1,0 +1,15 @@
+.panel { display: block; border-radius: 14px; }
+.section-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 38px 0 20px; }
+.grid { display: grid; grid-template-columns: 1fr 1.3fr; gap: 20px; }
+.user { display: block; height: auto; text-align: left; width: 100%; margin-bottom: 8px; white-space: normal; }
+.user-details { display: flex; flex-direction: column; gap: 5px; }
+.user-details span { color: #77727d; font-size: 13px; overflow-wrap: anywhere; }
+.user-details .user-roles { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.user.selected { border-color: #8e6688; background: #faf6f9; }
+.pagination { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; }
+.pagination-controls { display: flex; align-items: center; gap: 8px; }
+.inline-form { display: flex; gap: 8px; }
+.role-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
+.role-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 8px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); }
+@media (max-width: 700px) { .grid { grid-template-columns: 1fr; } .section-heading { align-items: flex-start; flex-direction: column; } .pagination { align-items: flex-start; flex-direction: column; } }

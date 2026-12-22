@@ -1,0 +1,7 @@
+.topbar { height: 72px; background: white; border-bottom: 1px solid #ebe8ed; display: flex; align-items: center; justify-content: space-between; padding: 0 6%; }
+.brand { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.brand-logo { display: block; width: 54px; height: 46px; object-fit: contain; }
+.brand-suffix { color: #77727d; }
+.account { display: flex; align-items: center; gap: 16px; min-width: 0; }
+.account span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 600px) { .topbar { gap: 12px; padding: 0 16px; } .brand-logo { width: 42px; height: 38px; } .account { gap: 8px; } }

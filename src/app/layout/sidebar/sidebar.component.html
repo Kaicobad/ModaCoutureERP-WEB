@@ -1,0 +1,63 @@
+<nav aria-label="Application menu">
+  <ul nz-menu nzMode="inline">
+    @if (isAdmin()) {
+      <li class="user-menu" nz-submenu nzTitle="User Management" [nzOpen]="!selected().startsWith('sampling-')">
+        <ul>
+          <li nz-menu-item [nzSelected]="selected() === 'users'">
+            <button type="button" [attr.aria-current]="selected() === 'users' ? 'page' : null"
+              (click)="selectedChange.emit('users')">
+              <nz-icon nzType="team" aria-hidden="true"></nz-icon>
+              Users
+            </button>
+          </li>
+          <li nz-menu-item [nzSelected]="selected() === 'roles'">
+            <button type="button" [attr.aria-current]="selected() === 'roles' ? 'page' : null"
+              (click)="selectedChange.emit('roles')">
+              <nz-icon nzType="safety-certificate" aria-hidden="true"></nz-icon>
+              Roles
+            </button>
+          </li>
+          <li nz-menu-item [nzSelected]="selected() === 'register'">
+            <button type="button" [attr.aria-current]="selected() === 'register' ? 'page' : null"
+              (click)="selectedChange.emit('register')">
+              <nz-icon nzType="user-add" aria-hidden="true"></nz-icon>
+              User Register
+            </button>
+          </li>
+        </ul>
+      </li>
+    }
+    <li nz-submenu nzTitle="Sampling" [nzOpen]="selected().startsWith('sampling-')">
+      <ul>
+        <li nz-submenu nzTitle="Master Data CRUD" [nzOpen]="selected() === 'sampling-master-data'">
+          <ul>
+            <li nz-menu-item [nzSelected]="selected() === 'sampling-master-data'">
+              <button type="button" [attr.aria-current]="selected() === 'sampling-master-data' ? 'page' : null"
+                (click)="selectedChange.emit('sampling-master-data')">
+                Manage master data
+              </button>
+            </li>
+          </ul>
+        </li>
+        <li nz-menu-item [nzSelected]="selected() === 'sampling-samples'">
+          <button type="button" [attr.aria-current]="selected() === 'sampling-samples' ? 'page' : null"
+            (click)="selectedChange.emit('sampling-samples')">
+            Samples
+          </button>
+        </li>
+        <li nz-menu-item [nzSelected]="selected() === 'sampling-bulk-orders'">
+          <button type="button" [attr.aria-current]="selected() === 'sampling-bulk-orders' ? 'page' : null"
+            (click)="selectedChange.emit('sampling-bulk-orders')">
+            Bulk Orders
+          </button>
+        </li>
+        <li nz-menu-item [nzSelected]="selected() === 'sampling-tracker'">
+          <button type="button" [attr.aria-current]="selected() === 'sampling-tracker' ? 'page' : null"
+            (click)="selectedChange.emit('sampling-tracker')">
+            Tracker
+          </button>
+        </li>
+      </ul>
+    </li>
+  </ul>
+</nav>

@@ -12,6 +12,26 @@ ng serve
 
 Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
 
+## API and access
+
+For local development, `apiBaseUrl` in `src/environments/environment.ts` matches the documented gateway origin, `http://localhost:5000`. Start the User Service, Sampling Service, and gateway with their Development HTTP profiles. The gateway must allow the Angular frontend origin through CORS. For deployment, set `apiBaseUrl` to the deployed gateway origin and use HTTPS.
+
+Access and refresh tokens are stored in browser session storage until sign-out, tab closure, or refresh failure. JavaScript running on the page can access them, so protect the application against XSS. Existing sessions without a refresh token must sign in again. Access tokens are refreshed automatically and refresh tokens are rotated; if refresh fails or its response is lost, sign in again. Refreshes are coordinated within a tab; duplicating a tab can copy its single-use token and require one tab to sign in again. Signing out clears the local session immediately and attempts to revoke the current refresh token; the access token remains valid until it expires. The user-management screen is shown for `ADMIN` and `SUPER ADMIN`; Sampling is available to `ADMIN`, `SUPER ADMIN`, and `EXECUTIVES`. The backend must independently enforce authorization on every protected endpoint; client-side checks are not a security boundary.
+
+## Application structure
+
+The shared page layout is in `src/app/layout`, with separate `header` and `footer` folders; login and user management are in `src/app/features`, each with its own template and styles. Authentication and user-management services are in `src/app/services`. Shared styles are in `src/styles.css`.
+
+The UI uses NG-ZORRO components. Their shared and component styles are configured in `angular.json`; add the corresponding component stylesheet there when introducing another NG-ZORRO component.
+
+The Sampling feature has separate folders for Master Data CRUD, Samples, Bulk Orders, and the Tracker under `src/app/features/sampling`.
+
+Feedback uses dismissible NG-ZORRO notifications in the top-right corner; their styles are imported in `src/styles.css`.
+
+Administrators can use the User Management menu to access Users (including role assignment), Roles, and User Register. Registration uses the existing API without changing the administrator's session. The backend must enforce administrator-only registration and role management.
+
+The header displays the full name from the user list for administrators when available, and otherwise displays the account email.
+
 ## Code scaffolding
 
 Angular CLI includes powerful code scaffolding tools. To generate a new component, run:

@@ -1,0 +1,83 @@
+<div class="section-heading">
+  <div>
+    <h2>Master Data CRUD</h2>
+    <p class="muted">Manage buyers, styles, and sampling lookup records.</p>
+  </div>
+  <button nz-button type="button" [disabled]="busy()" (click)="load()">Refresh</button>
+</div>
+
+<nz-card class="panel">
+  <label for="samplingResource">Master data type</label>
+  <select id="samplingResource" [value]="selectedResource().path" (change)="resourceChanged($any($event.target).value)">
+    @for (resource of resources; track resource.path) {
+      <option [value]="resource.path">{{ resource.label }}</option>
+    }
+  </select>
+
+  <form class="record-form" #recordForm="ngForm" (ngSubmit)="save(recordForm.valid)">
+    <h3>{{ selectedId() === null ? 'Create' : 'Edit' }} {{ selectedResource().label }}</h3>
+    @for (field of selectedResource().fields; track field.key) {
+      <label [for]="'master-' + field.key">{{ field.label }}{{ field.required ? ' *' : '' }}</label>
+      @if (field.type === 'boolean') {
+        <input [id]="'master-' + field.key" [name]="field.key" type="checkbox"
+          [(ngModel)]="values[field.key]">
+      } @else if (field.options || field.optionsResource) {
+        <select [id]="'master-' + field.key" [name]="field.key" [(ngModel)]="values[field.key]"
+          [required]="field.required ?? false">
+          <option [ngValue]="null">{{ field.required ? 'Select an option' : 'Not selected' }}</option>
+          @if (field.options) {
+            @for (option of field.options; track option.value) {
+              <option [ngValue]="option.value">{{ option.label }}</option>
+            }
+          } @else {
+            @for (record of optionsFor(field); track recordId(record)) {
+              <option [ngValue]="recordId(record)">{{ optionLabel(record) }}</option>
+            }
+          }
+        </select>
+      } @else if (field.type === 'long-text') {
+        <textarea nz-input [id]="'master-' + field.key" [name]="field.key"
+          [(ngModel)]="values[field.key]" [required]="field.required ?? false"></textarea>
+      } @else {
+        <input nz-input [id]="'master-' + field.key" [name]="field.key"
+          [type]="field.type === 'number' ? 'number' : field.type === 'date' ? 'date' : 'text'"
+          [(ngModel)]="values[field.key]" [required]="field.required ?? false">
+      }
+    }
+    <div class="actions">
+      <button nz-button nzType="primary" type="submit" [disabled]="busy() || !recordForm.valid">
+        {{ selectedId() === null ? 'Create' : 'Save changes' }}
+      </button>
+      <button nz-button type="button" [disabled]="busy()" (click)="startCreate()">Clear</button>
+    </div>
+  </form>
+</nz-card>
+
+<nz-card class="panel record-list">
+  <h3>{{ selectedResource().label }}</h3>
+  @if (records().length === 0) {
+    <p class="muted">{{ busy() ? 'Loading records...' : 'No records found.' }}</p>
+  } @else {
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>ID</th>@for (field of selectedResource().fields.slice(0, 4); track field.key) { <th>{{ field.label }}</th> }<th>Actions</th></tr></thead>
+        <tbody>
+          @for (record of records(); track displayValue(record, 'id')) {
+            <tr>
+              <td>{{ displayValue(record, 'id') }}</td>
+              @for (field of selectedResource().fields.slice(0, 4); track field.key) {
+                <td>{{ displayValue(record, field.key) }}</td>
+              }
+              <td class="actions">
+                @if (isAdmin()) {
+                  <button nz-button type="button" [disabled]="busy()" (click)="edit(record)">Edit</button>
+                  <button nz-button type="button" [disabled]="busy()" (click)="remove(record)">Delete</button>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</nz-card>

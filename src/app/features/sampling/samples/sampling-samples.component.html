@@ -1,0 +1,116 @@
+<div class="section-heading">
+  <div><h2>Samples</h2><p class="muted">Create samples, manage details, and review their decision and stage history.</p></div>
+  <button nz-button type="button" [disabled]="busy()" (click)="load()">Refresh</button>
+</div>
+
+<nz-card class="panel">
+  <form class="sample-form" #sampleForm="ngForm" (ngSubmit)="save(sampleForm.valid)">
+    <h3>{{ selectedId() === null ? 'Create sample' : 'Edit sample' }}</h3>
+    @for (field of fields; track field.key) {
+      <label [for]="'sample-' + field.key">{{ field.label }}{{ field.required ? ' *' : '' }}</label>
+      @if (field.type === 'long-text') {
+        <textarea nz-input [id]="'sample-' + field.key" [name]="field.key"
+          [(ngModel)]="values[field.key]" [required]="field.required ?? false"></textarea>
+      } @else if (field.options || field.optionsResource) {
+        <select [id]="'sample-' + field.key" [name]="field.key" [(ngModel)]="values[field.key]"
+          [required]="field.required ?? false">
+          <option [ngValue]="null">{{ field.required ? 'Select an option' : 'Not selected' }}</option>
+          @if (field.options) {
+            @for (option of field.options; track option.value) {
+              <option [ngValue]="option.value">{{ option.label }}</option>
+            }
+          } @else {
+            @for (record of optionsFor(field); track recordId(record)) {
+              <option [ngValue]="recordId(record)">{{ optionLabel(record) }}</option>
+            }
+          }
+        </select>
+      } @else {
+        <input nz-input [id]="'sample-' + field.key" [name]="field.key"
+          [type]="field.type === 'number' ? 'number' : field.type === 'date' ? 'date' : 'text'"
+          [(ngModel)]="values[field.key]" [required]="field.required ?? false">
+      }
+    }
+    <div class="actions">
+      <button nz-button nzType="primary" type="submit" [disabled]="busy() || !sampleForm.valid">
+        {{ selectedId() === null ? 'Create sample' : 'Save changes' }}
+      </button>
+      <button nz-button type="button" [disabled]="busy()" (click)="startCreate()">Clear</button>
+    </div>
+  </form>
+</nz-card>
+
+<nz-card class="panel">
+  <h3>Sample records</h3>
+  @if (samples().length === 0) {
+    <p class="muted">{{ busy() ? 'Loading samples...' : 'No samples found.' }}</p>
+  } @else {
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>ID</th><th>Sample No.</th><th>Style ID</th><th>Type</th><th>Stage ID</th><th>Due date</th><th>Actions</th></tr></thead>
+        <tbody>
+          @for (sample of samples(); track displayValue(sample, 'id')) {
+            <tr>
+              <td>{{ displayValue(sample, 'id') }}</td><td>{{ displayValue(sample, 'sampleNo') }}</td>
+              <td>{{ displayValue(sample, 'styleId') }}</td><td>{{ displayValue(sample, 'sampleType') }}</td>
+              <td>{{ displayValue(sample, 'currentStageId') }}</td><td>{{ displayValue(sample, 'dueDate') }}</td>
+              <td class="actions">
+                <button nz-button type="button" [disabled]="busy()" (click)="openDetails(sample)">History / decisions</button>
+                @if (isAdmin()) {
+                  <button nz-button type="button" [disabled]="busy()" (click)="edit(sample)">Edit</button>
+                  <button nz-button type="button" [disabled]="busy()" (click)="archive(sample)">Archive</button>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</nz-card>
+
+@if (detailsId() !== null) {
+  <nz-card class="panel details">
+    <h3>Sample {{ detailsId() }} history and buyer decisions</h3>
+    @if (isAdmin()) {
+      <form class="inline-form" (ngSubmit)="changeStage()">
+        <label for="sampleStage">Set stage</label>
+        <select id="sampleStage" name="stageId" [(ngModel)]="stageId">
+          <option [ngValue]="null">Choose a stage</option>
+          @for (stage of stages(); track displayValue(stage, 'id')) {
+            <option [ngValue]="+displayValue(stage, 'id')">{{ displayValue(stage, 'name') }}</option>
+          }
+        </select>
+        <button nz-button type="submit" [disabled]="busy() || !stageId">Update stage</button>
+      </form>
+    }
+    <div class="detail-grid">
+      <div><h4>Stage history</h4>
+        @for (item of history(); track displayValue(item, 'id')) { <p>{{ json(item) }}</p> }
+        @if (history().length === 0) { <p class="muted">No history available.</p> }
+      </div>
+      <div><h4>Buyer decisions</h4>
+        @for (item of decisions(); track displayValue(item, 'id')) { <p>{{ json(item) }}</p> }
+        @if (decisions().length === 0) { <p class="muted">No decisions recorded.</p> }
+        <form class="decision-form" #decisionForm="ngForm" (ngSubmit)="addDecision(decisionForm.valid)">
+          <label for="sampleDecision">Decision</label>
+          <select id="sampleDecision" name="decision" [(ngModel)]="decision">
+            <option>APPROVED</option><option>APPROVED_WITH_COMMENTS</option><option>REVISE</option><option>REJECTED</option>
+          </select>
+          <label for="decidedOn">Decision date</label>
+          <input nz-input id="decidedOn" name="decidedOn" type="date" [(ngModel)]="decidedOn" required>
+          <label for="buyerContactId">Buyer contact</label>
+          <select id="buyerContactId" name="buyerContactId" [(ngModel)]="buyerContactId">
+            <option [ngValue]="null">Not selected</option>
+            @for (contact of references()['BuyerContacts'] ?? []; track recordId(contact)) {
+              <option [ngValue]="recordId(contact)">{{ optionLabel(contact) }}</option>
+            }
+          </select>
+          <label for="decisionComments">Comments</label>
+          <textarea nz-input id="decisionComments" name="comments" [(ngModel)]="comments"></textarea>
+          <button nz-button nzType="primary" type="submit" [disabled]="busy() || !decisionForm.valid">Record decision</button>
+        </form>
+      </div>
+    </div>
+  </nz-card>
+}

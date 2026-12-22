@@ -1,0 +1,14 @@
+:host { display: block; }
+.section-heading, .actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.section-heading { margin-bottom: 22px; }
+.section-heading p { margin: 0; }
+.panel { margin-bottom: 20px; }
+.record-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 16px; margin-top: 22px; }
+.record-form h3, .record-form .actions { grid-column: 1 / -1; }
+.record-form input[type="checkbox"] { justify-self: start; width: 18px; height: 18px; }
+.actions { justify-content: flex-start; margin-top: 8px; }
+select { display: block; width: 100%; max-width: 360px; padding: 9px; border: 1px solid #d9d9d9; border-radius: 6px; background: white; }
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; text-align: left; }
+th, td { padding: 10px; border-bottom: 1px solid #eee; white-space: nowrap; }
+@media (max-width: 700px) { .record-form { grid-template-columns: 1fr; } .record-form h3, .record-form .actions { grid-column: auto; } .section-heading { align-items: flex-start; } }

@@ -1,0 +1,26 @@
+<nz-card class="register-card">
+  <form nz-form nzLayout="vertical" #registerForm="ngForm" (ngSubmit)="register(registerForm)">
+    <nz-form-item>
+      <nz-form-label nzFor="fullName" nzRequired>Full name</nz-form-label>
+      <nz-form-control>
+        <input nz-input id="fullName" name="fullName" autocomplete="name" [(ngModel)]="fullName" required>
+      </nz-form-control>
+    </nz-form-item>
+    <nz-form-item>
+      <nz-form-label nzFor="registerEmail" nzRequired>Email address</nz-form-label>
+      <nz-form-control>
+        <input nz-input id="registerEmail" name="email" type="email" email autocomplete="off" [(ngModel)]="email" required>
+      </nz-form-control>
+    </nz-form-item>
+    <nz-form-item>
+      <nz-form-label nzFor="registerPassword" nzRequired>Password</nz-form-label>
+      <nz-form-control>
+        <input nz-input id="registerPassword" name="password" type="password" autocomplete="new-password" [(ngModel)]="password" required>
+      </nz-form-control>
+    </nz-form-item>
+    <button nz-button nzType="primary" type="submit" [disabled]="busy()">
+      <nz-icon nzType="user-add" aria-hidden="true"></nz-icon>
+      {{ busy() ? 'Registering...' : 'Register user' }}
+    </button>
+  </form>
+</nz-card>

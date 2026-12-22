@@ -1,0 +1,27 @@
+<div class="section-heading">
+  <div><h2>Sampling Tracker</h2><p class="muted">Track current sample stages, due dates, and assignments.</p></div>
+  <button nz-button type="button" [disabled]="busy()" (click)="load()">Refresh</button>
+</div>
+<nz-card class="panel">
+  @if (records().length === 0) {
+    <p class="muted">{{ busy() ? 'Loading tracker...' : 'No active samples found.' }}</p>
+  } @else {
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Sample</th><th>Buyer</th><th>Style</th><th>Description</th><th>Color</th><th>Type</th><th>Round</th><th>Stage</th><th>Due date</th><th>Overdue</th><th>Assigned to</th></tr></thead>
+        <tbody>
+          @for (record of records(); track value(record, 'id')) {
+            <tr [class.overdue]="value(record, 'isOverdue') === 'true'">
+              <td>{{ value(record, 'sampleNo') }}</td><td>{{ value(record, 'buyer') }}</td>
+              <td>{{ value(record, 'styleNo') }}</td><td>{{ value(record, 'description') }}</td>
+              <td>{{ value(record, 'colour') }}</td><td>{{ value(record, 'sampleType') }}</td>
+              <td>{{ value(record, 'roundNo') }}</td><td>{{ value(record, 'stage') }}</td>
+              <td>{{ value(record, 'dueDate') }}</td><td>{{ value(record, 'isOverdue') }}</td>
+              <td>{{ value(record, 'assignedTo') }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</nz-card>
