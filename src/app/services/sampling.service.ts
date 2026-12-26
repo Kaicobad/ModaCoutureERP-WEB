@@ -256,6 +256,24 @@ export class SamplingService {
     return this.auth.authorized('POST', `/samples/${id}/decisions`, body, 'sampling');
   }
 
+  getSampleImages(id: number): Promise<SamplingRecord[]> {
+    return this.getArray(`/samples/${id}/images`);
+  }
+
+  getSampleImage(sampleId: number, imageId: number): Promise<Blob> {
+    return this.auth.authorizedBlob(`/samples/${sampleId}/images/${imageId}`, 'sampling');
+  }
+
+  uploadSampleImage(sampleId: number, file: File): Promise<SamplingRecord> {
+    const body = new FormData();
+    body.append('file', file);
+    return this.auth.authorized('POST', `/samples/${sampleId}/images`, body, 'sampling');
+  }
+
+  deleteSampleImage(sampleId: number, imageId: number): Promise<void> {
+    return this.auth.authorized('DELETE', `/samples/${sampleId}/images/${imageId}`, undefined, 'sampling');
+  }
+
   async getBulkOrders(): Promise<SamplingRecord[]> {
     return this.getPagedArray('bulkorders');
   }
@@ -274,6 +292,12 @@ export class SamplingService {
 
   async getTracker(): Promise<SamplingRecord[]> {
     return this.getArray('/tracker?page=1&pageSize=100');
+  }
+
+  getPage(path: string, page: number, pageSize: number, search: string): Promise<SamplingRecord[]> {
+    const params = new URLSearchParams({ page: String(page), pageSize: String(pageSize) });
+    if (search.trim()) params.set('search', search.trim());
+    return this.getArray(`${path}?${params.toString()}`);
   }
 
   async getStages(): Promise<SamplingRecord[]> {

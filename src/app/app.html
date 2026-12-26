@@ -16,10 +16,10 @@
           </button>
         } @else if (isAdmin() || canUseSampling()) {
           @switch (selectedView()) {
-            @case ('sampling-master-data') { <app-sampling-master-data [isAdmin]="isAdmin()" /> }
-            @case ('sampling-samples') { <app-sampling-samples [isAdmin]="isAdmin()" /> }
-            @case ('sampling-bulk-orders') { <app-sampling-bulk-orders [isAdmin]="isAdmin()" /> }
-            @case ('sampling-tracker') { <app-sampling-tracker /> }
+            @case ('sampling-master-data') { @defer (on immediate) { <app-sampling-master-data [isAdmin]="isAdmin()" /> } @placeholder { <p>Loading master data...</p> } }
+            @case ('sampling-samples') { @defer (on immediate) { <app-sampling-samples [isAdmin]="isAdmin()" /> } @placeholder { <p>Loading samples...</p> } }
+            @case ('sampling-bulk-orders') { @defer (on immediate) { <app-sampling-bulk-orders [isAdmin]="isAdmin()" /> } @placeholder { <p>Loading bulk orders...</p> } }
+            @case ('sampling-tracker') { @defer (on immediate) { <app-sampling-tracker /> } @placeholder { <p>Loading tracker...</p> } }
             @default {
               @if (isAdmin()) {
                 <app-user-management [view]="userManagementView()" (displayNameChange)="displayName.set($event)" (accessChanged)="accessChanged()" />

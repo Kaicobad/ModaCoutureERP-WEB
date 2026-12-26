@@ -122,16 +122,28 @@ export class AuthService {
     body?: ApiBody,
     service: ApiService = 'users'
   ): Promise<T> {
+    const api = service === 'sampling' ? SAMPLING_API : USER_API;
+    return this.authorizedRequest(token => this.request<T>(method, path, body, token, api));
+  }
+
+  async authorizedBlob(path: string, service: ApiService = 'users'): Promise<Blob> {
+    const api = service === 'sampling' ? SAMPLING_API : USER_API;
+    return this.authorizedRequest(token => firstValueFrom(this.http.get(`${api}${path}`, {
+      headers: new HttpHeaders({ Authorization: `Bearer ${token}` }),
+      responseType: 'blob'
+    })));
+  }
+
+  private async authorizedRequest<T>(request: (token: string) => Promise<T>): Promise<T> {
     const session = this.requireSession();
     this.requireSecureApi();
-    const api = service === 'sampling' ? SAMPLING_API : USER_API;
     if (Date.parse(session.expiresAtUtc) <= Date.now()) await this.refreshSession(session);
     if (this.currentSession() !== session) throw new Error('Your session has ended.');
 
     const accessToken = session.accessToken;
     const tokenVersion = this.tokenVersion;
     try {
-      return await this.request<T>(method, path, body, accessToken, api);
+      return await request(accessToken);
     } catch (error) {
       if (!(error instanceof HttpErrorResponse)) throw error;
       if (error.status !== 401) throw this.httpError(error);
@@ -142,7 +154,7 @@ export class AuthService {
     if (this.currentSession() !== session) throw new Error('Your session has ended.');
     const retryVersion = this.tokenVersion;
     try {
-      return await this.request<T>(method, path, body, session.accessToken, api);
+      return await request(session.accessToken);
     } catch (error) {
       if (error instanceof HttpErrorResponse && error.status === 401 &&
         this.currentSession() === session && this.tokenVersion === retryVersion) {

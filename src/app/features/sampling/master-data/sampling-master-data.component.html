@@ -55,18 +55,18 @@
 
 <nz-card class="panel record-list">
   <h3>{{ selectedResource().label }}</h3>
-  @if (records().length === 0) {
-    <p class="muted">{{ busy() ? 'Loading records...' : 'No records found.' }}</p>
-  } @else {
+  <app-sampling-list-controls [list]="list" searchId="masterSearch" />
+  @if (list.records().length === 0 && !list.failed()) {
+    <p class="muted">{{ busy() || list.busy() ? 'Loading records...' : 'No records found.' }}</p>
+  } @else if (list.records().length > 0) {
     <div class="table-wrap">
       <table>
-        <thead><tr><th>ID</th>@for (field of selectedResource().fields.slice(0, 4); track field.key) { <th>{{ field.label }}</th> }<th>Actions</th></tr></thead>
+        <thead><tr>@for (field of selectedResource().fields.slice(0, 4); track field.key) { <th>{{ field.label }}</th> }<th>Actions</th></tr></thead>
         <tbody>
-          @for (record of records(); track displayValue(record, 'id')) {
+          @for (record of list.records(); track displayValue(record, 'id')) {
             <tr>
-              <td>{{ displayValue(record, 'id') }}</td>
               @for (field of selectedResource().fields.slice(0, 4); track field.key) {
-                <td>{{ displayValue(record, field.key) }}</td>
+                <td>{{ field.optionsResource ? relatedName(record, field) : displayValue(record, field.key) }}</td>
               }
               <td class="actions">
                 @if (isAdmin()) {

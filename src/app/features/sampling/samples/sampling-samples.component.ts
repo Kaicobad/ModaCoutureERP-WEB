@@ -1,10 +1,14 @@
-import { Component, OnInit, inject, input, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzCardModule } from 'ng-zorro-antd/card';
 import { NzInputModule } from 'ng-zorro-antd/input';
+import { NzTableModule } from 'ng-zorro-antd/table';
 import { SamplingField, SamplingRecord, SamplingService } from '../../../services/sampling.service';
 import { UiNotificationService } from '../../../services/ui-notification.service';
+import { SamplingList } from '../sampling-list';
+import { SamplingListControlsComponent } from '../sampling-list-controls.component';
+import { SampleImagesComponent } from './sample-images.component';
 
 const SAMPLE_FIELDS: SamplingField[] = [
   { key: 'sampleNo', label: 'Sample number', type: 'text', required: true },
@@ -31,16 +35,16 @@ const SAMPLE_FIELDS: SamplingField[] = [
 
 @Component({
   selector: 'app-sampling-samples',
-  imports: [FormsModule, NzButtonModule, NzCardModule, NzInputModule],
+  imports: [FormsModule, NzButtonModule, NzCardModule, NzInputModule, NzTableModule, SamplingListControlsComponent, SampleImagesComponent],
   templateUrl: './sampling-samples.component.html',
   styleUrl: './sampling-samples.component.css'
 })
-export class SamplingSamplesComponent implements OnInit {
+export class SamplingSamplesComponent implements OnInit, OnDestroy {
   private readonly sampling = inject(SamplingService);
   private readonly messages = inject(UiNotificationService);
   readonly isAdmin = input(false);
   protected readonly fields = SAMPLE_FIELDS;
-  protected readonly samples = signal<SamplingRecord[]>([]);
+  protected readonly list = new SamplingList('samples', this.sampling, this.messages);
   protected readonly stages = signal<SamplingRecord[]>([]);
   protected readonly references = signal<Record<string, SamplingRecord[]>>({});
   protected readonly selectedId = signal<number | null>(null);
@@ -53,23 +57,29 @@ export class SamplingSamplesComponent implements OnInit {
   protected decidedOn = new Date().toISOString().slice(0, 10);
   protected buyerContactId: number | null = null;
   protected comments = '';
+  protected historySearch = '';
+  protected decisionSearch = '';
   protected values: Record<string, string | number | boolean | null> = {};
 
   async ngOnInit(): Promise<void> {
     await this.load();
   }
 
+  ngOnDestroy(): void {
+    this.list.destroy();
+  }
+
   protected async load(): Promise<void> {
     this.busy.set(true);
     try {
-      const [samples, stages, styles, colors, buyerContacts] = await Promise.all([
+      const [, samples, stages, styles, colors, buyerContacts] = await Promise.all([
+        this.list.load(),
         this.sampling.getSamples(),
         this.sampling.getStages(),
         this.sampling.getMasterRecordsByPath('Styles'),
         this.sampling.getMasterRecordsByPath('Colors'),
         this.sampling.getMasterRecordsByPath('BuyerContacts')
       ]);
-      this.samples.set(samples);
       this.stages.set(stages);
       this.references.set({ Styles: styles, Colors: colors, samples, BuyerContacts: buyerContacts });
     } catch (error) {
@@ -135,6 +145,10 @@ export class SamplingSamplesComponent implements OnInit {
     const id = this.property(sample, 'id');
     if (typeof id !== 'number') return;
     this.detailsId.set(id);
+    this.history.set([]);
+    this.decisions.set([]);
+    this.historySearch = '';
+    this.decisionSearch = '';
     this.busy.set(true);
     try {
       const [history, decisions] = await Promise.all([
@@ -197,8 +211,24 @@ export class SamplingSamplesComponent implements OnInit {
     return value === null || value === undefined ? '—' : String(value);
   }
 
-  protected json(record: SamplingRecord): string {
-    return JSON.stringify(record);
+  protected relatedName(record: SamplingRecord, nameKey: string, idKey: string, records: SamplingRecord[], labelKey: string): string {
+    const name = this.property(record, nameKey);
+    if (name !== null && name !== undefined && String(name).trim()) return String(name);
+    const id = this.property(record, idKey);
+    const related = records.find(item => String(this.recordId(item)) === String(id));
+    return related ? this.displayValue(related, labelKey) : '—';
+  }
+
+  protected filterDetails(records: SamplingRecord[], search: string): SamplingRecord[] {
+    const term = search.trim().toLowerCase();
+    return term ? records.filter(record => [
+      ...Object.values(record),
+      this.relatedName(record, 'sampleName', 'sampleId', this.references()['samples'] ?? [], 'sampleNo'),
+      this.relatedName(record, 'stageName', 'stageId', this.stages(), 'name'),
+      this.relatedName(record, 'buyerContactName', 'buyerContactId', this.references()['BuyerContacts'] ?? [], 'name')
+    ].some(value =>
+      value !== null && value !== undefined && String(value).toLowerCase().includes(term)
+    )) : records;
   }
 
   protected optionsFor(field: SamplingField): SamplingRecord[] {

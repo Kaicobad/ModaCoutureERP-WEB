@@ -26,6 +26,8 @@ The UI uses NG-ZORRO components. Their shared and component styles are configure
 
 The Sampling feature has separate folders for Master Data CRUD, Samples, Bulk Orders, and the Tracker under `src/app/features/sampling`.
 
+Sampling tables search and page through the API. Open a sample's History / decisions / images to view its history and upload or view JPEG/PNG images (up to 10 MiB); administrators can also delete images. Approved or archived samples cannot have images added or removed.
+
 Feedback uses dismissible NG-ZORRO notifications in the top-right corner; their styles are imported in `src/styles.css`.
 
 Administrators can use the User Management menu to access Users (including role assignment), Roles, and User Register. Registration uses the existing API without changing the administrator's session. The backend must enforce administrator-only registration and role management.

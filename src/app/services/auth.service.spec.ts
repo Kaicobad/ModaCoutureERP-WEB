@@ -193,6 +193,48 @@ describe('AuthService', () => {
     expect(await samples).toEqual([{ Id: 1, SampleNo: 'SMP-001' }]);
   });
 
+  it('passes sampling page and encoded search parameters to the API', async () => {
+    await signIn();
+    const page = sampling.getPage('buyers', 2, 25, '  A&B  ');
+    const request = http.expectOne(`${environment.apiBaseUrl}/sampling/api/sampling/buyers?page=2&pageSize=25&search=A%26B`);
+    request.flush([{ id: 2, countryName: 'Country' }]);
+    expect(await page).toEqual([{ id: 2, countryName: 'Country' }]);
+  });
+
+  it('uploads multipart images and downloads them with authorization', async () => {
+    await signIn();
+    const file = new File(['image'], 'sample.png', { type: 'image/png' });
+    const upload = sampling.uploadSampleImage(1, file);
+    const uploadRequest = http.expectOne(`${environment.apiBaseUrl}/sampling/api/sampling/samples/1/images`);
+    expect(uploadRequest.request.headers.get('Authorization')).toBe(`Bearer ${token}`);
+    expect(uploadRequest.request.headers.has('Content-Type')).toBe(false);
+    expect(uploadRequest.request.body.get('file')).toBe(file);
+    uploadRequest.flush({ id: 2, sampleId: 1 });
+    await upload;
+
+    const download = sampling.getSampleImage(1, 2);
+    const downloadRequest = http.expectOne(`${environment.apiBaseUrl}/sampling/api/sampling/samples/1/images/2`);
+    expect(downloadRequest.request.headers.get('Authorization')).toBe(`Bearer ${token}`);
+    expect(downloadRequest.request.responseType).toBe('blob');
+    const image = new Blob(['image'], { type: 'image/png' });
+    downloadRequest.flush(image);
+    expect(await download).toBe(image);
+  });
+
+  it('refreshes an expired token when an image download returns 401', async () => {
+    await signIn();
+    const download = sampling.getSampleImage(1, 2);
+    const path = `${environment.apiBaseUrl}/sampling/api/sampling/samples/1/images/2`;
+    http.expectOne(path).flush(null, { status: 401, statusText: 'Unauthorized' });
+    const refresh = await vi.waitFor(() => http.expectOne(`${base}/Auth/refresh`));
+    refresh.flush({ ...tokens, accessToken: `${token}-new`, refreshToken: 'refresh-2' });
+    const retry = await vi.waitFor(() => http.expectOne(path));
+    expect(retry.request.headers.get('Authorization')).toBe(`Bearer ${token}-new`);
+    const image = new Blob(['image'], { type: 'image/png' });
+    retry.flush(image);
+    expect(await download).toBe(image);
+  });
+
   it('rejects users-with-roles responses without a roles array', async () => {
     await signIn();
     const users = userManagement.getUsers();

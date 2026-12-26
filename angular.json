@@ -35,6 +35,9 @@
               "node_modules/ng-zorro-antd/tag/style/index.min.css",
               "node_modules/ng-zorro-antd/layout/style/index.min.css",
               "node_modules/ng-zorro-antd/menu/style/index.min.css",
+              "node_modules/ng-zorro-antd/table/style/index.min.css",
+              "node_modules/ng-zorro-antd/pagination/style/index.min.css",
+              "node_modules/ng-zorro-antd/upload/style/index.min.css",
               "src/styles.css"
             ]
           },
@@ -44,7 +47,7 @@
                 {
                   "type": "initial",
                   "maximumWarning": "500kB",
-                  "maximumError": "1MB"
+                  "maximumError": "1.1MB"
                 },
                 {
                   "type": "anyComponentStyle",

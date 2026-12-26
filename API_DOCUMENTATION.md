@@ -11,8 +11,6 @@ Endpoint paths in this document are relative to the relevant service. Append the
 
 The gateway routes above use HTTP for local development only. Production URLs and HTTPS configuration depend on deployment; configure the frontend with the deployed gateway URL rather than hard-coding localhost. See **Swagger UI** below for interactive testing.
 
-For this Angular frontend, `apiBaseUrl` is `http://localhost:5000` locally. The gateway must allow the frontend origin through CORS, including authorization headers and the required HTTP methods.
-
 # User Service API
 
 ## Base URL and conventions
@@ -419,7 +417,7 @@ All paths below are relative to Sampling Service; prepend `/sampling` when using
 
 | Method | Path | Description |
 | --- | --- | --- |
-| GET | `/api/sampling/buyers?page=1&pageSize=25` | List buyers in ID order; page is 1–21474837 and pageSize is 1–100. |
+| GET | `/api/sampling/buyers?page=1&pageSize=25&search=example` | List buyers in ID order, optionally searching code, name, address, and country name; page is 1–21474837 and pageSize is 1–100. |
 | GET | `/api/sampling/buyers/{id}` | Get one buyer. |
 | POST | `/api/sampling/buyers` | Create a buyer; returns `201` and the buyer. |
 | PUT | `/api/sampling/buyers/{id}` | Replace editable buyer fields; returns the buyer. |
@@ -435,7 +433,7 @@ POST and PUT use the same body; `code`, `name`, and `isActive` are required. `co
 
 ```json
 {
-  "id": 1, "code": "BUYER1", "name": "Buyer name", "countryId": 1,
+  "id": 1, "code": "BUYER1", "name": "Buyer name", "countryId": 1, "countryName": "Example country",
   "address": null, "notes": null, "isActive": true,
   "createdAt": "2026-01-15T10:00:00", "createdBy": "<user-id>",
   "updatedAt": "2026-01-15T10:00:00", "updatedBy": null
@@ -470,13 +468,13 @@ For **each** resource in the table above, replace `{resource}` with its path seg
 
 | Method | Service-relative path | Request and successful response |
 | --- | --- | --- |
-| GET | `/api/sampling/{resource}?page=1&pageSize=25` | No body; `200` with an array of records. |
+| GET | `/api/sampling/{resource}?page=1&pageSize=25&search=example` | No body; `200` with an array of records; optional search matches record text fields and related names. |
 | GET | `/api/sampling/{resource}/{id}` | No body; `200` with one record. |
 | POST | `/api/sampling/{resource}` | JSON body from the table below; `201` with the created record. |
 | PUT | `/api/sampling/{resource}/{id}` | Same complete request shape as POST; `200` with the updated record. |
 | DELETE | `/api/sampling/{resource}/{id}` | No body; `204` if unreferenced and not a protected system record. |
 
-For example, `POST http://localhost:5000/sampling/api/sampling/Colors` uses the `Colors` body below. A response is an object containing the resource's scalar properties, ID and audit fields; for example, an **abridged** color response is `{ "Id": 1, "BuyerId": 1, "Code": "RED", "Name": "Red", "CreatedBy": "<user-id>" }`. Related objects are not included.
+For example, `POST http://localhost:5000/sampling/api/sampling/Colors` uses the `Colors` body below. Responses contain the resource's scalar properties, ID and audit fields, plus a related display-name field wherever the relationship has one (for example, `BuyerName` alongside `BuyerId`). Search is case-insensitive, trims surrounding whitespace, ignores an empty value, and accepts up to 256 characters.
 
 ### Master-data request bodies
 
@@ -510,7 +508,7 @@ Paths are relative to Sampling; prepend `/sampling` at the gateway. `GET /api/sa
 
 The complete editable style body has **buyerId** (positive buyer ID), seasonId (positive season ID), **styleNo** (max 50), gistSl (positive integer), description (max 300), genderGroup (`MENS`, `BOYS`, `WOMENS`, `GIRLS`, or `UNISEX`), garmentTypeId and machineGaugeId (positive IDs), knitTimeMin (0 or greater), weightG (0–9999999.9), **origin** (`BUYER_SAMPLE` or `PRESENTATION`), picturePath (max 500), and remarks. Fields not in bold are optional. `picturePath` is only a text field; use the sample image APIs below for managed image uploads.
 
-An **abridged** `201` or GET response is `{ "Id": 1, "BuyerId": 1, "StyleNo": "STYLE-001", "Origin": "BUYER_SAMPLE", "Status": "SAMPLING", "IsArchived": false, "CreatedBy": "<user-id>" }`. The `GET` list returns an array. Style status is set by the workflow, not by the request. Styles not in `SAMPLING` or marked archived cannot be edited; deletion reports dependencies rather than cascading them. Changing the buyer is blocked if the style has samples, colors, or price quotes.
+An **abridged** `201` or GET response is `{ "Id": 1, "BuyerId": 1, "BuyerName": "Buyer name", "SeasonId": 1, "SeasonName": "Fall 2027", "StyleNo": "STYLE-001", "Origin": "BUYER_SAMPLE", "Status": "SAMPLING", "IsArchived": false, "CreatedBy": "<user-id>" }`. The `GET` list returns an array. Style status is set by the workflow, not by the request. Styles not in `SAMPLING` or marked archived cannot be edited; deletion reports dependencies rather than cascading them. Changing the buyer is blocked if the style has samples, colors, or price quotes.
 
 ### Style color and yarn associations
 
@@ -564,13 +562,13 @@ The complete editable POST/PUT body consists of:
 | `cost` | No | Decimal from 0 to 99999999.99. |
 | `notes` | No | Text. |
 
-A sample cannot be moved to another style; its round must remain earlier than its child rounds. `POST` returns `201`; `PUT`, archive and stage changes return `200`, each with the sample. GET by ID returns the same shape and list GET returns an array. Example **abridged** response: `{ "Id": 1, "SampleNo": "SMP-001", "StyleId": 1, "CurrentStageId": 1, "Quantity": 1, "IsArchived": false, "CreatedBy": "<user-id>" }`.
+A sample cannot be moved to another style; its round must remain earlier than its child rounds. `POST` returns `201`; `PUT`, archive and stage changes return `200`, each with the sample. GET by ID returns the same shape and list GET returns an array. List search (`search`, up to 256 characters) matches sample number, style number, buyer, description, type, stage, assignee, or color. Example **abridged** response: `{ "Id": 1, "SampleNo": "SMP-001", "StyleId": 1, "StyleName": "STYLE-001", "CurrentStageId": 1, "StageName": "Requested", "Quantity": 1, "IsArchived": false, "CreatedBy": "<user-id>" }`.
 
 ### Stage and decision operations
 
-The service assigns the REQUESTED stage on creation. To change it, look up a stage ID with `GET /api/sampling/Stages`, then `PUT /api/sampling/samples/{id}/stage` with `{ "stageId": 2 }`. This is an administrator-only update. APPROVED and REJECTED cannot be selected manually: record a buyer decision instead. Other existing stages can be selected; the API does not enforce a fixed sequence. The tracker shows the current stage; SQL triggers write the history. `GET /api/sampling/samples/{id}/history` returns an array of PascalCase objects, for example `{ "Id": 1, "SampleId": 1, "StageId": 1, "EnteredAt": "2026-01-15T10:00:00", "ChangedBy": "<user-id>", "Note": null }`.
+The service assigns the REQUESTED stage on creation. To change it, look up a stage ID with `GET /api/sampling/Stages`, then `PUT /api/sampling/samples/{id}/stage` with `{ "stageId": 2 }`. This is an administrator-only update. APPROVED and REJECTED cannot be selected manually: record a buyer decision instead. Other existing stages can be selected; the API does not enforce a fixed sequence. The tracker shows the current stage; SQL triggers write the history. `GET /api/sampling/samples/{id}/history` returns an array of PascalCase objects, for example `{ "Id": 1, "SampleId": 1, "SampleName": "SMP-001", "StageId": 1, "StageName": "Requested", "EnteredAt": "2026-01-15T10:00:00", "ChangedBy": "<user-id>", "Note": null }`.
 
-`GET /api/sampling/samples/{id}/decisions` returns a PascalCase array; each object contains `Id`, `SampleId`, `Decision`, `DecidedOn`, `BuyerContactId`, `Comments`, `RecordedBy`, and audit fields. `POST` appends a decision and returns `201` with the created object. `decision` and `decidedOn` are required; `buyerContactId` and `comments` are optional. For example:
+`GET /api/sampling/samples/{id}/decisions` returns a PascalCase array; each object contains `Id`, `SampleId`, `SampleName`, `Decision`, `DecidedOn`, `BuyerContactId`, `Comments`, `RecordedBy`, and audit fields. `POST` appends a decision and returns `201` with the created object. `decision` and `decidedOn` are required; `buyerContactId` and `comments` are optional. For example:
 
 ```json
 { "decision": "APPROVED_WITH_COMMENTS", "decidedOn": "2026-02-01", "buyerContactId": 1, "comments": "Proceed" }
@@ -580,13 +578,13 @@ The buyer contact, if supplied, must belong to the style buyer. Decisions are ap
 
 ### Bulk order CRUD
 
-`GET /api/sampling/bulkorders?page=1&pageSize=25` returns an array; `GET /api/sampling/bulkorders/{id}` returns one order. `POST /api/sampling/bulkorders` returns `201`; `PUT /api/sampling/bulkorders/{id}` returns `200`; administrator-only `DELETE /api/sampling/bulkorders/{id}` returns `204`. Create with:
+`GET /api/sampling/bulkorders?page=1&pageSize=25&search=example` returns an array; optional case-insensitive search matches PO number, status, sample number, style number, and buyer name. `GET /api/sampling/bulkorders/{id}` returns one order. `POST /api/sampling/bulkorders` returns `201`; `PUT /api/sampling/bulkorders/{id}` returns `200`; administrator-only `DELETE /api/sampling/bulkorders/{id}` returns `204`. Create with:
 
 ```json
 { "sampleId": 1, "priceQuoteId": null, "unitPrice": 12.5, "poNumber": "PO-001", "totalQty": 500, "deliveryDate": "2026-05-01" }
 ```
 
-Only `sampleId` is required. The sample must be active and finally approved. An optional positive `priceQuoteId` must identify an ACCEPTED quote for the same style; quote APIs are not yet available. `unitPrice` is optional, 0–99999999.99; `poNumber` is optional, max 50; `totalQty` is optional and positive; `deliveryDate` is optional. Bulk starts at `PLANNED`, and style ID is derived from the approved sample. An **abridged** response is `{ "Id": 1, "StyleId": 1, "ApprovedSampleId": 1, "PriceQuoteId": null, "UnitPrice": 12.5, "PoNumber": "PO-001", "TotalQty": 500, "Status": "PLANNED" }`.
+Only `sampleId` is required. The sample must be active and finally approved. An optional positive `priceQuoteId` must identify an ACCEPTED quote for the same style; quote APIs are not yet available. `unitPrice` is optional, 0–99999999.99; `poNumber` is optional, max 50; `totalQty` is optional and positive; `deliveryDate` is optional. Bulk starts at `PLANNED`, and style ID is derived from the approved sample. An **abridged** response is `{ "Id": 1, "StyleId": 1, "ApprovedSampleId": 1, "SampleName": "SMP-001", "PriceQuoteId": null, "UnitPrice": 12.5, "PoNumber": "PO-001", "TotalQty": 500, "Status": "PLANNED" }`.
 
 An administrator can replace the editable fields with, for example:
 
@@ -625,9 +623,9 @@ Files are stored privately under `moacouture.samplingService/App_Data/SampleImag
 
 ## Sampling tracker
 
-`GET /api/sampling/tracker?page=1&pageSize=25` — Administrator or executive
+`GET /api/sampling/tracker?page=1&pageSize=25&search=example` — Administrator or executive
 
-The gateway path is `/sampling/api/sampling/tracker`. `page` is at least 1; `pageSize` is 1–100. The response is an array containing `id`, `sampleNo`, `buyer`, `season`, `styleNo`, `description`, `colour`, `sampleType`, `roundNo`, `stage`, `dueDate`, `isOverdue`, and `assignedTo`. The `assignedTo` value, when present, is a User Service ID. Example:
+The gateway path is `/sampling/api/sampling/tracker`. `page` is at least 1; `pageSize` is 1–100. Optional case-insensitive `search` is a literal substring of sample number, buyer, season, style, description, color, sample type, stage, or assignee; it is limited to 256 characters. The response is an array containing `id`, `sampleNo`, `buyer`, `season`, `styleNo`, `description`, `colour`, `sampleType`, `roundNo`, `stage`, `dueDate`, `isOverdue`, and `assignedTo`. The `assignedTo` value, when present, is a User Service ID. Example:
 
 ```json
 [{ "id": 1, "sampleNo": "SMP-001", "buyer": "BUYER1", "season": null, "styleNo": "STYLE-001", "description": "Pullover", "colour": "RED Red", "sampleType": "PROTOTYPE", "roundNo": 1, "stage": "Sample requested / idea created", "dueDate": "2026-02-01T00:00:00", "isOverdue": false, "assignedTo": null }]

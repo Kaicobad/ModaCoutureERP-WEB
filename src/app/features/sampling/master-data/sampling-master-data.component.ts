@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, input, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzCardModule } from 'ng-zorro-antd/card';
@@ -11,20 +11,22 @@ import {
   SamplingService
 } from '../../../services/sampling.service';
 import { UiNotificationService } from '../../../services/ui-notification.service';
+import { SamplingList } from '../sampling-list';
+import { SamplingListControlsComponent } from '../sampling-list-controls.component';
 
 @Component({
   selector: 'app-sampling-master-data',
-  imports: [FormsModule, NzButtonModule, NzCardModule, NzInputModule],
+  imports: [FormsModule, NzButtonModule, NzCardModule, NzInputModule, SamplingListControlsComponent],
   templateUrl: './sampling-master-data.component.html',
   styleUrl: './sampling-master-data.component.css'
 })
-export class SamplingMasterDataComponent implements OnInit {
+export class SamplingMasterDataComponent implements OnInit, OnDestroy {
   private readonly sampling = inject(SamplingService);
   private readonly messages = inject(UiNotificationService);
   readonly isAdmin = input(false);
   protected readonly resources = SAMPLING_RESOURCES;
   protected readonly selectedResource = signal<SamplingResource>(SAMPLING_RESOURCES[0]);
-  protected readonly records = signal<SamplingRecord[]>([]);
+  protected readonly list = new SamplingList(SAMPLING_RESOURCES[0].path, this.sampling, this.messages);
   protected readonly references = signal<Record<string, SamplingRecord[]>>({});
   protected readonly selectedId = signal<number | null>(null);
   protected readonly busy = signal(false);
@@ -35,10 +37,16 @@ export class SamplingMasterDataComponent implements OnInit {
     await this.load();
   }
 
+  ngOnDestroy(): void {
+    this.loadVersion++;
+    this.list.destroy();
+  }
+
   protected async resourceChanged(path: string): Promise<void> {
     const resource = this.resources.find(item => item.path === path);
     if (!resource) return;
     this.selectedResource.set(resource);
+    this.list.setPath(resource.path);
     this.clearForm();
     await this.load();
   }
@@ -51,12 +59,11 @@ export class SamplingMasterDataComponent implements OnInit {
     ))];
     this.busy.set(true);
     try {
-      const [records, ...references] = await Promise.all([
-        this.sampling.getMasterRecords(resource),
+      const [, ...references] = await Promise.all([
+        this.list.load(),
         ...referencePaths.map(path => this.sampling.getMasterRecordsByPath(path))
       ]);
       if (version !== this.loadVersion) return;
-      this.records.set(records);
       this.references.set(Object.fromEntries(referencePaths.map((path, index) => [path, references[index]])));
     } catch (error) {
       if (version === this.loadVersion) this.showError(error);
@@ -125,6 +132,18 @@ export class SamplingMasterDataComponent implements OnInit {
   protected displayValue(record: SamplingRecord, key: string): string {
     const value = this.property(record, key);
     return value === null || value === undefined ? '—' : String(value);
+  }
+
+  protected relatedName(record: SamplingRecord, field: SamplingField): string {
+    const name = this.property(record, field.key.replace(/Id$/, 'Name'));
+    if (name !== null && name !== undefined && String(name).trim()) return String(name);
+    const id = this.property(record, field.key);
+    const related = this.optionsFor(field).find(item => String(this.recordId(item)) === String(id));
+    if (!related) return '—';
+    const label = ['name', 'styleNo', 'code', 'gaugeGg']
+      .map(key => this.property(related, key))
+      .find(value => value !== null && value !== undefined && String(value).trim());
+    return label === undefined ? '—' : String(label);
   }
 
   protected optionsFor(field: SamplingField): SamplingRecord[] {

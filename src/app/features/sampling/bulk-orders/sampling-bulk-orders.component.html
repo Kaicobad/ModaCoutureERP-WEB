@@ -41,16 +41,17 @@
 
 <nz-card class="panel">
   <h3>Bulk order records</h3>
-  @if (orders().length === 0) {
-    <p class="muted">{{ busy() ? 'Loading orders...' : 'No bulk orders found.' }}</p>
-  } @else {
+  <app-sampling-list-controls [list]="list" searchId="ordersSearch" />
+  @if (list.records().length === 0 && !list.failed()) {
+    <p class="muted">{{ busy() || list.busy() ? 'Loading orders...' : 'No bulk orders found.' }}</p>
+  } @else if (list.records().length > 0) {
     <div class="table-wrap">
       <table>
-        <thead><tr><th>ID</th><th>Sample ID</th><th>PO number</th><th>Quantity</th><th>Unit price</th><th>Status</th><th>Delivery date</th><th>Actions</th></tr></thead>
+        <thead><tr><th>Sample</th><th>PO number</th><th>Quantity</th><th>Unit price</th><th>Status</th><th>Delivery date</th><th>Actions</th></tr></thead>
         <tbody>
-          @for (order of orders(); track displayValue(order, 'id')) {
+          @for (order of list.records(); track displayValue(order, 'id')) {
             <tr>
-              <td>{{ displayValue(order, 'id') }}</td><td>{{ displayValue(order, 'approvedSampleId') }}</td>
+              <td>{{ sampleName(order) }}</td>
               <td>{{ displayValue(order, 'poNumber') }}</td><td>{{ displayValue(order, 'totalQty') }}</td>
               <td>{{ displayValue(order, 'unitPrice') }}</td><td>{{ displayValue(order, 'status') }}</td>
               <td>{{ displayValue(order, 'deliveryDate') }}</td>

@@ -1,22 +1,25 @@
-import { Component, OnInit, inject, input, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzCardModule } from 'ng-zorro-antd/card';
 import { NzInputModule } from 'ng-zorro-antd/input';
 import { SamplingRecord, SamplingService } from '../../../services/sampling.service';
 import { UiNotificationService } from '../../../services/ui-notification.service';
+import { SamplingList } from '../sampling-list';
+import { SamplingListControlsComponent } from '../sampling-list-controls.component';
 
 @Component({
   selector: 'app-sampling-bulk-orders',
-  imports: [FormsModule, NzButtonModule, NzCardModule, NzInputModule],
+  imports: [FormsModule, NzButtonModule, NzCardModule, NzInputModule, SamplingListControlsComponent],
   templateUrl: './sampling-bulk-orders.component.html',
   styleUrl: './sampling-bulk-orders.component.css'
 })
-export class SamplingBulkOrdersComponent implements OnInit {
+export class SamplingBulkOrdersComponent implements OnInit, OnDestroy {
   private readonly sampling = inject(SamplingService);
   private readonly messages = inject(UiNotificationService);
   readonly isAdmin = input(false);
-  protected readonly orders = signal<SamplingRecord[]>([]);
+  protected readonly list = new SamplingList('bulkorders', this.sampling, this.messages);
+  protected readonly samples = signal<SamplingRecord[]>([]);
   protected readonly approvedSamples = signal<SamplingRecord[]>([]);
   protected readonly selectedId = signal<number | null>(null);
   protected readonly busy = signal(false);
@@ -32,15 +35,19 @@ export class SamplingBulkOrdersComponent implements OnInit {
     await this.load();
   }
 
+  ngOnDestroy(): void {
+    this.list.destroy();
+  }
+
   protected async load(): Promise<void> {
     this.busy.set(true);
     try {
-      const [orders, samples, stages] = await Promise.all([
-        this.sampling.getBulkOrders(),
+      const [, samples, stages] = await Promise.all([
+        this.list.load(),
         this.sampling.getSamples(),
         this.sampling.getStages()
       ]);
-      this.orders.set(orders);
+      this.samples.set(samples);
       const approvedStage = stages.find(stage =>
         String(this.property(stage, 'code') ?? '').toUpperCase() === 'APPROVED'
       );
@@ -119,6 +126,14 @@ export class SamplingBulkOrdersComponent implements OnInit {
   protected displayValue(order: SamplingRecord, key: string): string {
     const value = this.property(order, key);
     return value === null || value === undefined ? '—' : String(value);
+  }
+
+  protected sampleName(order: SamplingRecord): string {
+    const name = this.property(order, 'sampleName');
+    if (name !== null && name !== undefined && String(name).trim()) return String(name);
+    const id = this.numberProperty(order, 'approvedSampleId');
+    const sample = this.samples().find(item => this.sampleIdOf(item) === id);
+    return sample ? this.displayValue(sample, 'sampleNo') : '—';
   }
 
   protected sampleIdOf(sample: SamplingRecord): number | null {

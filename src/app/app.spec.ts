@@ -62,7 +62,7 @@ describe('App access', () => {
     createRole: ReturnType<typeof vi.fn>;
     registerUser: ReturnType<typeof vi.fn>;
   };
-  let sampling: { getSamples: ReturnType<typeof vi.fn>; getStages: ReturnType<typeof vi.fn> };
+  let sampling: { getSamples: ReturnType<typeof vi.fn>; getStages: ReturnType<typeof vi.fn>; getPage: ReturnType<typeof vi.fn>; getMasterRecordsByPath: ReturnType<typeof vi.fn> };
   let messages: { success: ReturnType<typeof vi.fn>; error: ReturnType<typeof vi.fn> };
 
   beforeEach(async () => {
@@ -85,7 +85,9 @@ describe('App access', () => {
     };
     sampling = {
       getSamples: vi.fn().mockResolvedValue([]),
-      getStages: vi.fn().mockResolvedValue([])
+      getStages: vi.fn().mockResolvedValue([]),
+      getPage: vi.fn().mockResolvedValue([]),
+      getMasterRecordsByPath: vi.fn().mockResolvedValue([])
     };
     messages = { success: vi.fn(), error: vi.fn() };
     await TestBed.configureTestingModule({

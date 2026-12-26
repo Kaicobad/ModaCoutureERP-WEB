@@ -42,20 +42,23 @@
 
 <nz-card class="panel">
   <h3>Sample records</h3>
-  @if (samples().length === 0) {
-    <p class="muted">{{ busy() ? 'Loading samples...' : 'No samples found.' }}</p>
-  } @else {
+  <app-sampling-list-controls [list]="list" searchId="samplesSearch" />
+  @if (list.records().length === 0 && !list.failed()) {
+    <p class="muted">{{ busy() || list.busy() ? 'Loading samples...' : 'No samples found.' }}</p>
+  } @else if (list.records().length > 0) {
     <div class="table-wrap">
       <table>
-        <thead><tr><th>ID</th><th>Sample No.</th><th>Style ID</th><th>Type</th><th>Stage ID</th><th>Due date</th><th>Actions</th></tr></thead>
+        <thead><tr><th>Sample No.</th><th>Style</th><th>Type</th><th>Stage</th><th>Due date</th><th>Actions</th></tr></thead>
         <tbody>
-          @for (sample of samples(); track displayValue(sample, 'id')) {
+          @for (sample of list.records(); track displayValue(sample, 'id')) {
             <tr>
-              <td>{{ displayValue(sample, 'id') }}</td><td>{{ displayValue(sample, 'sampleNo') }}</td>
-              <td>{{ displayValue(sample, 'styleId') }}</td><td>{{ displayValue(sample, 'sampleType') }}</td>
-              <td>{{ displayValue(sample, 'currentStageId') }}</td><td>{{ displayValue(sample, 'dueDate') }}</td>
+              <td>{{ displayValue(sample, 'sampleNo') }}</td>
+              <td>{{ relatedName(sample, 'styleName', 'styleId', references()['Styles'] ?? [], 'styleNo') }}</td>
+              <td>{{ displayValue(sample, 'sampleType') }}</td>
+              <td>{{ relatedName(sample, 'stageName', 'currentStageId', stages(), 'name') }}</td>
+              <td>{{ displayValue(sample, 'dueDate') }}</td>
               <td class="actions">
-                <button nz-button type="button" [disabled]="busy()" (click)="openDetails(sample)">History / decisions</button>
+                <button nz-button type="button" [disabled]="busy()" (click)="openDetails(sample)">History / decisions / images</button>
                 @if (isAdmin()) {
                   <button nz-button type="button" [disabled]="busy()" (click)="edit(sample)">Edit</button>
                   <button nz-button type="button" [disabled]="busy()" (click)="archive(sample)">Archive</button>
@@ -71,7 +74,8 @@
 
 @if (detailsId() !== null) {
   <nz-card class="panel details">
-    <h3>Sample {{ detailsId() }} history and buyer decisions</h3>
+    <h3>Sample history, buyer decisions, and images</h3>
+    <app-sample-images [sampleId]="detailsId()!" [isAdmin]="isAdmin()" />
     @if (isAdmin()) {
       <form class="inline-form" (ngSubmit)="changeStage()">
         <label for="sampleStage">Set stage</label>
@@ -86,12 +90,37 @@
     }
     <div class="detail-grid">
       <div><h4>Stage history</h4>
-        @for (item of history(); track displayValue(item, 'id')) { <p>{{ json(item) }}</p> }
-        @if (history().length === 0) { <p class="muted">No history available.</p> }
+        <label for="historySearch">Search stage history</label>
+        <input nz-input id="historySearch" type="search" [(ngModel)]="historySearch" placeholder="Search history">
+        <nz-table #historyTable [nzData]="filterDetails(history(), historySearch)" [nzPageSize]="5" [nzScroll]="{ x: '800px' }">
+          <thead><tr><th>Sample</th><th>Stage</th><th>Entered at</th><th>Note</th></tr></thead>
+          <tbody>
+            @for (item of historyTable.data; track displayValue(item, 'id')) {
+              <tr>
+                <td>{{ relatedName(item, 'sampleName', 'sampleId', references()['samples'] ?? [], 'sampleNo') }}</td>
+                <td>{{ relatedName(item, 'stageName', 'stageId', stages(), 'name') }}</td>
+                <td>{{ displayValue(item, 'enteredAt') }}</td><td>{{ displayValue(item, 'note') }}</td>
+              </tr>
+            }
+          </tbody>
+        </nz-table>
       </div>
       <div><h4>Buyer decisions</h4>
-        @for (item of decisions(); track displayValue(item, 'id')) { <p>{{ json(item) }}</p> }
-        @if (decisions().length === 0) { <p class="muted">No decisions recorded.</p> }
+        <label for="decisionSearch">Search buyer decisions</label>
+        <input nz-input id="decisionSearch" type="search" [(ngModel)]="decisionSearch" placeholder="Search decisions">
+        <nz-table #decisionTable [nzData]="filterDetails(decisions(), decisionSearch)" [nzPageSize]="5" [nzScroll]="{ x: '800px' }">
+          <thead><tr><th>Sample</th><th>Decision</th><th>Decided on</th><th>Buyer contact</th><th>Comments</th></tr></thead>
+          <tbody>
+            @for (item of decisionTable.data; track displayValue(item, 'id')) {
+              <tr>
+                <td>{{ relatedName(item, 'sampleName', 'sampleId', references()['samples'] ?? [], 'sampleNo') }}</td>
+                <td>{{ displayValue(item, 'decision') }}</td><td>{{ displayValue(item, 'decidedOn') }}</td>
+                <td>{{ relatedName(item, 'buyerContactName', 'buyerContactId', references()['BuyerContacts'] ?? [], 'name') }}</td>
+                <td>{{ displayValue(item, 'comments') }}</td>
+              </tr>
+            }
+          </tbody>
+        </nz-table>
         <form class="decision-form" #decisionForm="ngForm" (ngSubmit)="addDecision(decisionForm.valid)">
           <label for="sampleDecision">Decision</label>
           <select id="sampleDecision" name="decision" [(ngModel)]="decision">

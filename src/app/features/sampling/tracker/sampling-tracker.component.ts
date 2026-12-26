@@ -1,34 +1,28 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, inject } from '@angular/core';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzCardModule } from 'ng-zorro-antd/card';
 import { SamplingRecord, SamplingService } from '../../../services/sampling.service';
 import { UiNotificationService } from '../../../services/ui-notification.service';
+import { SamplingList } from '../sampling-list';
+import { SamplingListControlsComponent } from '../sampling-list-controls.component';
 
 @Component({
   selector: 'app-sampling-tracker',
-  imports: [NzButtonModule, NzCardModule],
+  imports: [NzButtonModule, NzCardModule, SamplingListControlsComponent],
   templateUrl: './sampling-tracker.component.html',
   styleUrl: './sampling-tracker.component.css'
 })
-export class SamplingTrackerComponent implements OnInit {
+export class SamplingTrackerComponent implements OnInit, OnDestroy {
   private readonly sampling = inject(SamplingService);
   private readonly messages = inject(UiNotificationService);
-  protected readonly records = signal<SamplingRecord[]>([]);
-  protected readonly busy = signal(false);
+  protected readonly list = new SamplingList('tracker', this.sampling, this.messages);
 
   async ngOnInit(): Promise<void> {
-    await this.load();
+    await this.list.load();
   }
 
-  protected async load(): Promise<void> {
-    this.busy.set(true);
-    try {
-      this.records.set(await this.sampling.getTracker());
-    } catch (error) {
-      this.messages.error(error instanceof Error ? error.message : 'Sampling request failed.');
-    } finally {
-      this.busy.set(false);
-    }
+  ngOnDestroy(): void {
+    this.list.destroy();
   }
 
   protected value(record: SamplingRecord, key: string): string {
